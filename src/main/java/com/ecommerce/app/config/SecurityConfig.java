@@ -70,6 +70,8 @@ public class SecurityConfig {
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/users/**").hasAnyRole("USER", "ADMIN")
 
+                        .requestMatchers("/orders/**").hasAnyRole("USER", "ADMIN")
+
                         // Default
                         .anyRequest().authenticated()
                 )
