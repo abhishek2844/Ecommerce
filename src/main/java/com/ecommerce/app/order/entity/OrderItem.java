@@ -1,6 +1,7 @@
 package com.ecommerce.app.order.entity;
 
 import com.ecommerce.app.product.entity.Product;
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -25,5 +26,6 @@ public class OrderItem {
     private Double price;
 
     @ManyToOne
+    @JsonBackReference
     private Order order;
 }
