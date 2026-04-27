@@ -11,80 +11,76 @@ import com.ecommerce.app.user.entity.Role;
 import com.ecommerce.app.user.entity.User;
 import com.ecommerce.app.user.mapper.UserMapper;
 import com.ecommerce.app.user.repository.UserRepository;
-import io.jsonwebtoken.Jwts;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 
 @Slf4j
 @Service
 public class UserService {
 
-
     private final UserRepository userRepository;
     private final BCryptPasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
-    private static final Logger logger = LoggerFactory.getLogger(UserService.class);
 
-
-    public UserService(UserRepository userRepository, BCryptPasswordEncoder passwordEncoder, JwtUtil jwtUtil) {
+    public UserService(UserRepository userRepository,
+                       BCryptPasswordEncoder passwordEncoder,
+                       JwtUtil jwtUtil) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
     }
 
-
-
+    // ================= REGISTER =================
     public UserResponseDTO register(UserRequestDTO request){
 
+        log.info("Register request for email: {}", request.getEmail());
+
         userRepository.findByEmail(request.getEmail()).ifPresent(user -> {
+            log.warn("Registration failed - email already exists: {}", request.getEmail());
             throw new ResourceAlreadyExistsException("Email already exists");
         });
 
-
-        //Converting DTO --> Entity
         User user = UserMapper.toEntity(request);
 
-            // Encrypt password
         user.setPassword(passwordEncoder.encode(request.getPassword()));
-
         user.setRole(Role.USER);
 
-        //Save to DB
         User savedUser = userRepository.save(user);
 
-        //Converting Entity --> DTO
-        return UserMapper.toDto(savedUser);
+        log.info("User registered successfully with id: {}", savedUser.getId());
 
+        return UserMapper.toDto(savedUser);
     }
 
+    // ================= LOGIN =================
     public LoginResponseDTO login(LoginRequestDTO request){
 
-  /*      User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new InvalidCredentialsException("Invalid Email or Password"));*/
+        // ✅ log BEFORE DB call
+        log.info("Login attempt for email: {}", request.getEmail());
 
         User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
+                .orElseThrow(() -> {
+                    log.warn("Login failed - user not found: {}", request.getEmail());
+                    return new InvalidCredentialsException("Invalid Email or Password");
+                });
 
         if(!passwordEncoder.matches(request.getPassword(), user.getPassword())){
-            throw new RuntimeException("Invalid Password");
+            log.warn("Login failed - invalid password for email: {}", request.getEmail());
+            throw new InvalidCredentialsException("Invalid Email or Password");
         }
 
         String token = jwtUtil.generateToken(
                 user.getEmail(),
-                user.getRole());
+                user.getRole()
+        );
 
-        return new LoginResponseDTO(user.getEmail(), "Login Successful", token);
+        log.info("Login successful for email: {}", user.getEmail());
 
-       /* return LoginResponseDTO.builder()
-               .message("Login Successful")
-                .email(user.getEmail())
-                .token(token)
-                .build();*/
-
+        return new LoginResponseDTO(
+                user.getEmail(),
+                "Login Successful",
+                token
+        );
     }
 }

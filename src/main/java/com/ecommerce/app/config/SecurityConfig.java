@@ -52,7 +52,12 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
 
                         // PUBLIC
-                        .requestMatchers("/users/register", "/users/login").permitAll()
+                        .requestMatchers(
+                                "/users/register",
+                                "/users/login",
+                                "/swagger-ui/**",
+                                "/v3/api-docs/**"
+                        ).permitAll()
 
                         // PRODUCT APIs
                         // POST → ADMIN only
@@ -71,6 +76,9 @@ public class SecurityConfig {
                         .requestMatchers("/users/**").hasAnyRole("USER", "ADMIN")
 
                         .requestMatchers("/orders/**").hasAnyRole("USER", "ADMIN")
+
+                        .requestMatchers("/orders/**").hasAnyRole("USER", "ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/orders/**").hasRole("ADMIN")
 
                         // Default
                         .anyRequest().authenticated()
